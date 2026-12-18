@@ -1,6 +1,6 @@
-name: SubDroid - Android Build
+name: SubDroid Android Build
 
-on:
+'on':
 workflow_dispatch:
 push:
 branches:
@@ -11,14 +11,14 @@ contents: read
 
 jobs:
 build:
-name: Build SubDroid APK
+name: Build APK
 runs-on: ubuntu-latest
 
 steps:
   - name: Baixar projeto
     uses: actions/checkout@v4
 
-  - name: Configurar Java
+  - name: Instalar Java
     uses: actions/setup-java@v4
     with:
       distribution: temurin
@@ -30,36 +30,19 @@ steps:
   - name: Configurar Gradle
     uses: gradle/actions/setup-gradle@v4
 
-  - name: Verificar projeto
+  - name: Verificar arquivos
     run: |
-      echo "Verificando estrutura do SubDroid..."
-
-      if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
-        echo "ERRO: settings.gradle não encontrado"
-        exit 1
-      fi
-
-      if [ ! -d app ]; then
-        echo "ERRO: pasta app não encontrada"
-        exit 1
-      fi
-
-      echo "Estrutura encontrada."
+      test -f settings.gradle || test -f settings.gradle.kts
+      test -d app
+      test -f gradlew
+      chmod +x gradlew
 
   - name: Compilar APK
-    run: |
-      if [ -f gradlew ]; then
-        chmod +x gradlew
-        ./gradlew assembleDebug
-      else
-        echo "ERRO: Gradle Wrapper não encontrado."
-        exit 1
-      fi
+    run: ./gradlew assembleDebug
 
-  - name: Publicar APK
+  - name: Enviar APK
     uses: actions/upload-artifact@v4
     with:
-      name: SubDroid-Android
+      name: SubDroid-APK
       path: app/build/outputs/apk/debug/*.apk
       if-no-files-found: error
-      retention-days: 14
