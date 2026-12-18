@@ -1,40 +1,65 @@
-
-name: Build PC2Android
+name: SubDroid - Android Build
 
 on:
-  workflow_dispatch:
-  push:
-    branches: [main, master]
+workflow_dispatch:
+push:
+branches:
+- main
 
 permissions:
-  contents: read
+contents: read
 
 jobs:
-  build:
-    runs-on: windows-latest
+build:
+name: Build SubDroid APK
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Baixar projeto
-        uses: actions/checkout@v4
+steps:
+  - name: Baixar projeto
+    uses: actions/checkout@v4
 
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+  - name: Configurar Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Instalar dependências
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pyinstaller
+  - name: Configurar Android SDK
+    uses: android-actions/setup-android@v3
 
-      - name: Gerar EXE
-        run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name PC2Android main.py
+  - name: Configurar Gradle
+    uses: gradle/actions/setup-gradle@v4
 
-      - name: Publicar EXE
-        uses: actions/upload-artifact@v4
-        with:
-          name: PC2Android-Windows
-          path: dist/PC2Android.exe
+  - name: Verificar projeto
+    run: |
+      echo "Verificando estrutura do SubDroid..."
 
+      if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+        echo "ERRO: settings.gradle não encontrado"
+        exit 1
+      fi
+
+      if [ ! -d app ]; then
+        echo "ERRO: pasta app não encontrada"
+        exit 1
+      fi
+
+      echo "Estrutura encontrada."
+
+  - name: Compilar APK
+    run: |
+      if [ -f gradlew ]; then
+        chmod +x gradlew
+        ./gradlew assembleDebug
+      else
+        echo "ERRO: Gradle Wrapper não encontrado."
+        exit 1
+      fi
+
+  - name: Publicar APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: SubDroid-Android
+      path: app/build/outputs/apk/debug/*.apk
+      if-no-files-found: error
+      retention-days: 14
