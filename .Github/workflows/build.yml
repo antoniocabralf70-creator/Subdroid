@@ -1,1 +1,40 @@
 
+name: Build PC2Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Gerar EXE
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name PC2Android main.py
+
+      - name: Publicar EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: PC2Android-Windows
+          path: dist/PC2Android.exe
+
